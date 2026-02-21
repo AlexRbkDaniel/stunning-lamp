@@ -1,6 +1,8 @@
 from typing import Any
+from pathlib import Path
+import os
 
-from datasets import load_dataset
+from datasets import load_dataset, load_from_disk
 from transformers import AutoModelForSeq2SeqLM, T5ForConditionalGeneration
 from transformers import AutoTokenizer
 
@@ -17,12 +19,14 @@ class Summarizer:
         tokenizer (AutoTokenizer): The tokenizer for encoding and decoding text.
         dataset: The HuggingFace dataset containing dialogues and summaries.
         example_indices (list): A list of integer indices representing dialogue examples to summarize.
+        dataset_cache_dir (str): Directory path where datasets are cached locally.
         dash_line (str): A separator line for formatting output.
     """
     model: T5ForConditionalGeneration
     tokenizer: AutoTokenizer
     dataset: Any
     example_indices: list
+    dataset_cache_dir: str
 
     dash_line = '-'.join('' for x in range(100))
 
@@ -37,15 +41,32 @@ class Summarizer:
         self._dataset = None
         self._example_indices = []
 
+        # Create cache directory for datasets
+        self.dataset_cache_dir = os.path.join(os.path.dirname(__file__), 'cached_datasets')
+        Path(self.dataset_cache_dir).mkdir(parents=True, exist_ok=True)
+
     @property
     def dataset(self):
         return self._dataset
 
     @dataset.setter
     def dataset(self, data_set) -> None:
-        print("Loading dataset {}".format(data_set))
-        self._dataset = load_dataset(data_set)
-        print("Dataset loaded successfully.")
+        # Create a safe filename from the dataset name
+        dataset_name_safe = data_set.replace('/', '_')
+        cache_path = os.path.join(self.dataset_cache_dir, dataset_name_safe)
+
+        # Check if cached dataset exists and is not empty
+        if os.path.exists(cache_path) and os.listdir(cache_path):
+            print(f"Loading dataset from cache: {cache_path}")
+            self._dataset = load_from_disk(cache_path)
+            print("Dataset loaded successfully from cache.")
+        else:
+            print(f"Cache not found. Downloading dataset: {data_set}")
+            self._dataset = load_dataset(data_set)
+            print("Dataset downloaded successfully.")
+            print(f"Saving dataset to cache: {cache_path}")
+            self._dataset.save_to_disk(cache_path)
+            print("Dataset saved to cache successfully.")
 
     @property
     def example_indices(self) -> list:
