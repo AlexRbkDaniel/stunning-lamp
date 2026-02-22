@@ -120,7 +120,7 @@ class Summarizer:
 
             print(f'MODEL GENERATION - WITHOUT PROMPT ENGINEERING:\n{output}\n')
 
-    def summarize_zero_shot_inference_with_an_instruction_prompt(self) -> None:
+    def summarize_zero_shot_inference_with_an_instruction_prompt(self, custom_prompt: str = None) -> None:
         """
         Generate and display summaries using zero-shot inference with instruction prompts.
 
@@ -129,9 +129,13 @@ class Summarizer:
         This technique, known as zero-shot prompting, provides task-specific context to guide
         the model's generation without requiring fine-tuning.
 
+        Args:
+            custom_prompt (str, optional): A custom instruction to use instead of the default
+                "Summarize the following conversation." If not provided, the default prompt is used.
+
         For each example, the method:
         - Constructs an instruction prompt with the format:
-          "Summarize the following conversation.\n\n{dialogue}\n\nSummary:"
+          "{instruction}\n\n{dialogue}\n\nSummary:"
         - Retrieves the baseline human summary from the test dataset
         - Encodes the constructed prompt using the tokenizer
         - Generates a summary using the T5 model (max 50 new tokens)
@@ -140,12 +144,15 @@ class Summarizer:
         Returns:
             None
         """
+        default_prompt: str = "Summarize the following conversation."
+        instruction = custom_prompt if custom_prompt is not None else default_prompt
+
         for i, index in enumerate(self.example_indices):
             dialogue = self.dataset['test'][index]['dialogue']
             summary = self.dataset['test'][index]['summary']
 
             prompt = f"""
-Summarize the following conversation.
+{instruction}
 
 {dialogue}
 

@@ -31,3 +31,9 @@ print("Zero Shot Inference with an Instruction Prompt:")
 print("START")
 summarizer.summarize_zero_shot_inference_with_an_instruction_prompt()
 print("END")
+# The instruction prompt provides the model with a clear task definition, which helps it to focus on generating a summary rather than just continuing the dialogue.
+# Try different prompts and see how it affects the model's performance!
+custom_prompt = input("Enter a custom instruction prompt for summarization (or press Enter to use the default prompt): ")
+if custom_prompt.strip() == "":
+    custom_prompt = None
+summarizer.summarize_zero_shot_inference_with_an_instruction_prompt(custom_prompt=custom_prompt)
